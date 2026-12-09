@@ -9,3 +9,6 @@ class DonneeInvalideError(BibliothequeError):
 
 class ItemIntrouvableError(BibliothequeError):
     """Item introuvable"""
+
+class ItemDejaPresentError(BibliothequeError):
+    """Item deja presente"""

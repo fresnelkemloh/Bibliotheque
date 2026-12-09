@@ -18,9 +18,12 @@ class Pret:
         if self.date_retour_prevue <= self.date_pret:
             raise DonneeInvalideError("La date de retour prévue doit être après la date du prêt.")
 
+    def est_en_retard(self, aujourdhui: str) -> bool:
+        Pret._valider_date(aujourdhui, "La date du jour")
+        return aujourdhui > self.date_retour_prevue
+
     @staticmethod
     def _valider_date(texte: str, nom_champ: str) -> None:
-        """Vérifie que le texte soit au format AAAA-MM-JJ."""
         message = f"{nom_champ} doit être au format AAAA-MM-JJ."
         if not isinstance(texte, str) or len(texte) != 10:
             raise DonneeInvalideError(message)
