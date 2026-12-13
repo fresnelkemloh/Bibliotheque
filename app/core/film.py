@@ -26,3 +26,15 @@ class Film(Item):
 
     def details(self) -> str:
         return f"{self.realisateur}, {self.duree_minutes} min"
+
+    def createur(self) -> str:
+        return self.realisateur
+
+    def type_item(self) -> str:
+        return "film"
+
+    def vers_dict(self) -> dict[str, str | int]:
+        champs = super().from_dict()
+        champs["realisateur"] = self.realisateur
+        champs["duree_minutes"] = self.duree_minutes
+        return champs

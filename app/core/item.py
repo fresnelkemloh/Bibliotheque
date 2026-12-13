@@ -63,7 +63,7 @@ class Item(ABC):
         if self._statut is not StatutItem.DISPONIBLE:
             raise ActionInvalideError(
                 f"{self.titre} ne peut pas être prêté "
-                f"(statut actuel : {self._statut.name})." )
+                f"statut actuel de l'item : {self._statut.name}." )
         self._pret = pret
         self._statut = StatutItem.PRETE
 
@@ -71,11 +71,50 @@ class Item(ABC):
         if self._pret is None:
             raise ActionInvalideError(
                 f"{self.titre} ne peut pas être retourné "
-                f"(statut actuel : {self._statut.name}).")
+                f"statut actuel de l'item: {self._statut.name}.")
         pret_termine = self._pret
         self._pret = None
         self._statut = StatutItem.DISPONIBLE
         return pret_termine
+
+    def retirer(self) -> None:
+        if self._statut is not StatutItem.DISPONIBLE:
+            raise ActionInvalideError(
+                f"{self.titre} ne peut pas être retiré "
+                f"statut actuel de l'item: {self._statut.name}.")
+        self._statut = StatutItem.RETIRE
+
+    def remettre_en_circulation(self) -> None:
+        if self._statut is not StatutItem.RETIRE:
+            raise ActionInvalideError(
+                f"{self.titre} n'est pas retiré de la circulation "
+                f"statut actuel de l'item : {self._statut.name}.")
+        self._statut = StatutItem.DISPONIBLE
+
+    def actualiser_retard(self, journee: str) -> None:
+        if self._statut is StatutItem.PRETE and self._pret is not None:
+            if self._pret.est_en_retard(journee):
+                self._statut = StatutItem.EN_RETARD
+
+    def reprendre_etat(self, autre: "Item") -> None:
+        self._statut = autre.statut
+        self._pret = autre.pret
+
+    @abstractmethod
+    def createur(self) -> str:
+        pass
+
+    @abstractmethod
+    def type_item(self) -> str:
+        pass
+
+    def from_dict(self) -> dict[str, str | int]:
+        return {
+            "identifiant": self.identifiant,
+            "titre": self.titre,
+            "annee": self.annee,
+            "genre": self.genre,
+        }
 
     @abstractmethod
     def details(self) -> str:

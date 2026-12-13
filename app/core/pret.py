@@ -22,6 +22,13 @@ class Pret:
         Pret._valider_date(aujourdhui, "La date du jour")
         return aujourdhui > self.date_retour_prevue
 
+    def from_dict(self) -> dict[str, str]:
+        return {
+            "emprunteur": self.emprunteur,
+            "date_pret": self.date_pret,
+            "date_retour_prevue": self.date_retour_prevue,
+        }
+
     @staticmethod
     def _valider_date(texte: str, nom_champ: str) -> None:
         message = f"{nom_champ} doit être au format AAAA-MM-JJ."

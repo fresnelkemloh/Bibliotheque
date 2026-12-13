@@ -31,3 +31,15 @@ class JeuVideo(Item):
         if self.plateforme:
             return f"{self.studio}, {self.plateforme}"
         return self.studio
+
+    def createur(self) -> str:
+        return self.studio
+
+    def type_item(self) -> str:
+        return "jeu"
+
+    def vers_dict(self) -> dict[str, str | int]:
+        champs = super().from_dict()
+        champs["studio"] = self.studio
+        champs["plateforme"] = self.plateforme
+        return champs

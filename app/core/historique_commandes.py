@@ -35,3 +35,15 @@ class HistoriqueCommandes:
         commande.annuler()
         self._a_annuler.pop()
         self._a_refaire.append(commande)
+
+    def vider(self) -> None:
+        self._a_annuler = []
+        self._a_refaire = []
+
+    @property
+    def peut_annuler(self) -> bool:
+        return len(self._a_annuler) > 0
+
+    @property
+    def peut_refaire(self) -> bool:
+        return len(self._a_refaire) > 0

@@ -38,3 +38,16 @@ class Livre(Item):
 
     def details(self) -> str:
         return f"{self.auteur}, {self.nb_pages} pages"
+
+    def createur(self) -> str:
+        return self.auteur
+
+    def type_item(self) -> str:
+        return "livre"
+
+    def from_dict(self) -> dict[str, str | int]:
+        champs = super().from_dict()
+        champs["auteur"] = self.auteur
+        champs["nb_pages"] = self.nb_pages
+        champs["isbn"] = self.isbn
+        return champs

@@ -12,3 +12,6 @@ class ItemIntrouvableError(BibliothequeError):
 
 class ItemDejaPresentError(BibliothequeError):
     """Item deja presente"""
+
+class PersistanceError(BibliothequeError):
+    """Erreur de lecture ou d'écriture du fichier JSON"""
