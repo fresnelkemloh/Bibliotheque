@@ -1,0 +1,3 @@
+[bibliotheque]
+fichier_donnees = "ma_collection.json"
+duree_pret_jours = 15

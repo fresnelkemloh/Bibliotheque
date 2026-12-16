@@ -120,3 +120,18 @@ class RemettreEnCirculationCommande(Commande):
     def annuler(self) -> None:
         item = self._collection.obtenir(self._identifiant)
         item.retirer()
+
+    class ImporterItemsCommande(Commande):
+        _items: list[Item]
+
+        def __init__(self, collection: Collection, items: list[Item]) -> None:
+            super().__init__(collection)
+            self._items = items
+
+        def executer(self) -> None:
+            for item in self._items:
+                self._collection.ajouter(item)
+
+        def annuler(self) -> None:
+            for item in self._items:
+                self._collection.supprimer(item.identifiant)

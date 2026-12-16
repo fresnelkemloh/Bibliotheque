@@ -16,6 +16,10 @@ class Gjson:
     def __init__(self, chemin: str) -> None:
         self._chemin = chemin
 
+    @property
+    def chemin(self) -> str:
+        return self._chemin
+
     def sauvegarder(self, items: list[Item]) -> None:
         donnees: list[dict[str, Any]] = []
         for item in items:
