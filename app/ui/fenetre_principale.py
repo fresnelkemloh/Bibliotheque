@@ -3,19 +3,21 @@ from typing import Callable
 from PySide6.QtCore import QDate
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QLineEdit, QComboBox, QPushButton, QHBoxLayout, QLabel, QVBoxLayout, QWidget, \
-    QMenu, QToolBar, QMessageBox
+    QMenu, QToolBar, QMessageBox, QFileDialog
 
 from app.core.collection import Collection
 from app.core.commande import Commande
 from app.core.commandes_items import SupprimerItemCommande, RetournerItemCommande, RetirerItemCommande, \
-    RemettreEnCirculationCommande, AjouterItemCommande, ModifierItemCommande
+    RemettreEnCirculationCommande, AjouterItemCommande, ModifierItemCommande, PreterItemCommande
 from app.core.configuration import Configuration
-from app.core.exceptions import BibliothequeError
+from app.core.exceptions import BibliothequeError, PersistanceError
 from app.core.g_json import Gjson
 from app.core.historique_commandes import HistoriqueCommandes
 from app.core.item import Item
+from app.core.pret import Pret
 from app.core.statut_item import StatutItem
 from app.ui.formulaire_item import FormulaireItem
+from app.ui.formulaire_pret import FormulairePret
 from app.ui.tableau_items import TableauItems
 from app.ui.textes import TEXTE_TYPE, TEXTE_STATUT, TYPE_PAR_TEXTE, STATUT_PAR_TEXTE
 # Que d'ecrire directement c'est mieux une constante que de l'ecrire a chaque fois directement
@@ -37,6 +39,9 @@ class FenetrePrincipale(QMainWindow):
     _formulaire: QWidget | None
     _bouton_ajouter: QPushButton
     _bouton_modifier: QPushButton
+    _identifiant_a_preter: str
+    _bouton_preter: QPushButton
+    _modifie: bool
 
     def __init__(self, collection: Collection, historique: HistoriqueCommandes, gjson: Gjson, configuration: Configuration) -> None:
         super().__init__()
@@ -45,6 +50,8 @@ class FenetrePrincipale(QMainWindow):
         self._gjson = gjson
         self._configuration = configuration
         self._formulaire = None
+        self._identifiant_a_preter = ""
+        self._modifie = False
 
         self.resize(1000, 500)
         self._creer_menus()
@@ -57,6 +64,10 @@ class FenetrePrincipale(QMainWindow):
         menubar = self.menuBar()
 
         fichier = menubar.addMenu("Fichier")
+        self._ajouter_action(fichier, "Ouvrir...", self._ouvrir, "Ctrl+O")
+        self._ajouter_action(fichier, "Enregistrer", self._enregistrer, "Ctrl+S")
+        self._ajouter_action(fichier, "Enregistrer sous...", self._enregistrer_sous, "Ctrl+Shift+S")
+        fichier.addSeparator()
         action_quitter = QAction("Quitter", self)
         action_quitter.triggered.connect(self.close)
         action_quitter.setShortcut("Ctrl+Q")
@@ -70,6 +81,7 @@ class FenetrePrincipale(QMainWindow):
         self._ajouter_action(edition, "Modifier...", self._modifier)
         self._ajouter_action(edition, "Supprimer", self._supprimer, "Del")
         edition.addSeparator()
+        self._ajouter_action(edition, "Prêter...", self._preter, "Ctrl+P")
         self._ajouter_action(edition, "Retourner", self._retourner)
         edition.addSeparator()
         self._ajouter_action(edition, "Retirer de la circulation", self._retirer)
@@ -86,6 +98,7 @@ class FenetrePrincipale(QMainWindow):
         self._bouton_ajouter = QPushButton("Ajouter")
         self._bouton_modifier = QPushButton("Modifier")
         self._bouton_supprimer = QPushButton("Supprimer")
+        self._bouton_preter = QPushButton("Prêter")
         self._bouton_retourner = QPushButton("Retourner")
         self._bouton_annuler = QPushButton("Annuler")
         self._bouton_refaire = QPushButton("Rétablir")
@@ -93,6 +106,7 @@ class FenetrePrincipale(QMainWindow):
         self._bouton_ajouter.clicked.connect(self._ajouter)
         self._bouton_modifier.clicked.connect(self._modifier)
         self._bouton_supprimer.clicked.connect(self._supprimer)
+        self._bouton_preter.clicked.connect(self._preter)
         self._bouton_retourner.clicked.connect(self._retourner)
         self._bouton_annuler.clicked.connect(self._annuler)
         self._bouton_refaire.clicked.connect(self._refaire)
@@ -102,6 +116,7 @@ class FenetrePrincipale(QMainWindow):
         barre.addWidget(self._bouton_ajouter)
         barre.addWidget(self._bouton_modifier)
         barre.addWidget(self._bouton_supprimer)
+        barre.addWidget(self._bouton_preter)
         barre.addWidget(self._bouton_retourner)
         barre.addWidget(self._bouton_annuler)
         barre.addWidget(self._bouton_refaire)
@@ -183,10 +198,15 @@ class FenetrePrincipale(QMainWindow):
             f"{compteurs[StatutItem.PRETE]} prêtés"
             f"{compteurs[StatutItem.EN_RETARD]} en retard"
         )
+        if self._modifie:
+            message += "Modifications non sauvegardées"
         self.statusBar().showMessage(message)
 
     def _mettre_a_jour_titre(self) -> None:
-        self.setWindowTitle(f"Bibliothèque {self._gjson.chemin}")
+        titre = f"Bibliothèque {self._gjson.chemin}"
+        if self._modifie:
+            titre += "*"   #non sauvegade
+        self.setWindowTitle(titre)
 
     def _mettre_a_jour_boutons(self) -> None:
         item = self._item_selectionne()
@@ -195,6 +215,7 @@ class FenetrePrincipale(QMainWindow):
             statut = item.statut
         self._bouton_modifier.setEnabled(item is not None)
         self._bouton_supprimer.setEnabled(item is not None)
+        self._bouton_preter.setEnabled(statut is StatutItem.DISPONIBLE)
         self._bouton_retourner.setEnabled(statut is StatutItem.PRETE or statut is StatutItem.EN_RETARD)
         self._bouton_annuler.setEnabled(self._historique.peut_annuler)
         self._bouton_refaire.setEnabled(self._historique.peut_refaire)
@@ -217,6 +238,7 @@ class FenetrePrincipale(QMainWindow):
         except BibliothequeError as erreur:
             QMessageBox.critical(self, "Action impossible", str(erreur))
             return False
+        self._modifie = True
         self._rafraichir()
         return True
 
@@ -226,6 +248,7 @@ class FenetrePrincipale(QMainWindow):
         except BibliothequeError as erreur:
             QMessageBox.critical(self, "Annuler", str(erreur))
             return
+        self._modifie = True
         self._rafraichir()
 
     def _refaire(self) -> None:
@@ -234,6 +257,7 @@ class FenetrePrincipale(QMainWindow):
         except BibliothequeError as erreur:
             QMessageBox.critical(self, "Rétablir", str(erreur))
             return
+        self._modifie = True
         self._rafraichir()
 
     def _supprimer(self) -> None:
@@ -246,6 +270,18 @@ class FenetrePrincipale(QMainWindow):
         )
         if reponse == QMessageBox.StandardButton.Yes:
             self._executer(SupprimerItemCommande(self._collection, item.identifiant))
+
+    def _preter(self) -> None:
+        item = self._item_selectionne_ou_message()
+        if item is None:
+            return
+        self._identifiant_a_preter = item.identifiant
+        formulaire = FormulairePret(item, self._configuration.duree_pret_jours)
+        formulaire.pret_cree.connect(self._pret_cree)
+        self._ouvrir_formulaire(formulaire)
+
+    def _pret_cree(self, pret: Pret) -> None:
+        self._executer(PreterItemCommande(self._collection, self._identifiant_a_preter, pret))
 
     def _retourner(self) -> None:
         item = self._item_selectionne_ou_message()
@@ -301,3 +337,65 @@ class FenetrePrincipale(QMainWindow):
             self._formulaire.close()
         self._formulaire = formulaire
         formulaire.show()
+
+    def _ouvrir(self) -> None:
+        if not self._peut_continuer():
+            return
+        chemin, _ = QFileDialog.getOpenFileName(self, "Ouvrir une collection", "", "Fichiers JSON")
+        if chemin == "":
+            return
+        gjson = Gjson(chemin)
+        nouvelle_collection = Collection()
+        try:
+            for item in gjson.charger():
+                nouvelle_collection.ajouter(item)
+        except BibliothequeError as erreur:
+            QMessageBox.critical(self, "Erreur d'ouverture", str(erreur))
+            return
+        if self._formulaire is not None:
+            self._formulaire.close()
+        self._collection = nouvelle_collection
+        self._gjson = gjson
+        self._historique.vider()
+        self._modifie = False
+        self._rafraichir()
+
+    def _enregistrer(self) -> None:
+        self._sauvegarder_dans(self._gjson)
+
+    def _enregistrer_sous(self) -> None:
+        chemin, _ = QFileDialog.getSaveFileName(self, "Enregistrer la collection", "", "Fichiers JSON")
+        if chemin != "":
+            self._sauvegarder_dans(Gjson(chemin))
+
+    def _sauvegarder_dans(self, gjson: Gjson) -> None:
+        try:
+            gjson.sauvegarder(self._collection.lister())
+        except PersistanceError as erreur:
+            QMessageBox.critical(self, "Erreur d'enregistrement", str(erreur))
+            return
+        self._gjson = gjson
+        self._modifie = False
+        self._rafraichir()
+
+    def _peut_continuer(self) -> bool:
+        if not self._modifie:
+            return True
+        reponse = QMessageBox.question(self,
+            "Modifications non sauvegardées",
+            "Voulez-vous enregistrer les modifications ?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel
+        )
+        if reponse == QMessageBox.StandardButton.Yes:
+            self._enregistrer()
+            return not self._modifie
+        elif reponse == QMessageBox.StandardButton.No:
+            return True
+        else:
+            return False
+
+    def closeEvent(self, event) -> None:
+        if self._peut_continuer():
+            event.accept()
+        else:
+            event.ignore()
