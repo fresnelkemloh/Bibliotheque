@@ -13,4 +13,39 @@ en outre :
 - Fonctionnalite de recherche avec filtre et tri
 - Une mise a place de l'historique
 - Sauvegarde et statistique
-- d'autre fonctionnalite aucours de la realisation a venir
+- Annuler / Rétablir une action
+- importer les items depuis un fichier csv avec barre de progression
+
+## Instruction de lancement
+
+- installer uv , lancer l'application avec uv run python main.py dans l'invite de commande
+- l'application s'ouvre
+- On y vois le tableau affichant les items ,une barre de recherche et filtre ,une barre d'etat...
+
+## Architecture
+
+Bibliotheque/
+  main.py
+  config.toml
+  pyproject.toml
+    app/
+       core/
+           item.py 
+           livre.py, film.py, jeu_video.py
+           pret.py
+           statut_item.py
+           collection.py
+           creer_items.py, creer_livre.py, creer_film.py, creer_jeu_video.py, createurs.py
+           commande.py, commandes_items.py, historique_commandes.py
+           g_json.py
+           lecteur_csv.py
+           configuration.py
+           exceptions.py
+       ui/
+          fenetre_principale.py
+          tableau_items.py
+          formulaire_item.py, formulaire_pret.py
+          fenetre_statistisques.py
+          import_csv.py
+          textes.py
+    tests/

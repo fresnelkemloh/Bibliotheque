@@ -5,3 +5,8 @@ requires-python = ">=3.14"
 dependencies = [
     "pyside6>=6.12.1",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
