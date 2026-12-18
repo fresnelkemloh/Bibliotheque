@@ -33,7 +33,7 @@ class Film(Item):
     def type_item(self) -> str:
         return "film"
 
-    def vers_dict(self) -> dict[str, str | int]:
+    def from_dict(self) -> dict[str, str | int]:
         champs = super().from_dict()
         champs["realisateur"] = self.realisateur
         champs["duree_minutes"] = self.duree_minutes

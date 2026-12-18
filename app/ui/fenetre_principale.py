@@ -3,12 +3,12 @@ from typing import Callable
 from PySide6.QtCore import QDate
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QLineEdit, QComboBox, QPushButton, QHBoxLayout, QLabel, QVBoxLayout, QWidget, \
-    QMenu, QToolBar, QMessageBox, QFileDialog
+    QMenu, QToolBar, QMessageBox, QFileDialog, QProgressBar
 
 from app.core.collection import Collection
 from app.core.commande import Commande
 from app.core.commandes_items import SupprimerItemCommande, RetournerItemCommande, RetirerItemCommande, \
-    RemettreEnCirculationCommande, AjouterItemCommande, ModifierItemCommande, PreterItemCommande
+    RemettreEnCirculationCommande, AjouterItemCommande, ModifierItemCommande, PreterItemCommande, ImporterItemsCommande
 from app.core.configuration import Configuration
 from app.core.exceptions import BibliothequeError, PersistanceError
 from app.core.g_json import Gjson
@@ -16,8 +16,10 @@ from app.core.historique_commandes import HistoriqueCommandes
 from app.core.item import Item
 from app.core.pret import Pret
 from app.core.statut_item import StatutItem
+from app.ui.fenetre_statistisques import FenetreStatistiques
 from app.ui.formulaire_item import FormulaireItem
 from app.ui.formulaire_pret import FormulairePret
+from app.ui.import_csv import ImportCsv
 from app.ui.tableau_items import TableauItems
 from app.ui.textes import TEXTE_TYPE, TEXTE_STATUT, TYPE_PAR_TEXTE, STATUT_PAR_TEXTE
 # Que d'ecrire directement c'est mieux une constante que de l'ecrire a chaque fois directement
@@ -42,6 +44,10 @@ class FenetrePrincipale(QMainWindow):
     _identifiant_a_preter: str
     _bouton_preter: QPushButton
     _modifie: bool
+    _import_en_cours: ImportCsv | None
+    _barre_progression: QProgressBar
+    _bouton_importer: QPushButton
+    _statistiques: FenetreStatistiques | None
 
     def __init__(self, collection: Collection, historique: HistoriqueCommandes, gjson: Gjson, configuration: Configuration) -> None:
         super().__init__()
@@ -52,6 +58,8 @@ class FenetrePrincipale(QMainWindow):
         self._formulaire = None
         self._identifiant_a_preter = ""
         self._modifie = False
+        self._import_en_cours = None
+        self._statistiques = None
 
         self.resize(1000, 500)
         self._creer_menus()
@@ -67,6 +75,8 @@ class FenetrePrincipale(QMainWindow):
         self._ajouter_action(fichier, "Ouvrir...", self._ouvrir, "Ctrl+O")
         self._ajouter_action(fichier, "Enregistrer", self._enregistrer, "Ctrl+S")
         self._ajouter_action(fichier, "Enregistrer sous...", self._enregistrer_sous, "Ctrl+Shift+S")
+        fichier.addSeparator()
+        self._ajouter_action(fichier, "Importer un CSV...", self._importer_csv)
         fichier.addSeparator()
         action_quitter = QAction("Quitter", self)
         action_quitter.triggered.connect(self.close)
@@ -87,6 +97,12 @@ class FenetrePrincipale(QMainWindow):
         self._ajouter_action(edition, "Retirer de la circulation", self._retirer)
         self._ajouter_action(edition, "Remettre en circulation", self._remettre_en_circulation)
 
+        affichage = menubar.addMenu("Affichage")
+        self._ajouter_action(affichage,"Statistiques", self._afficher_statistiques)
+
+        aide = menubar.addMenu("Aide")
+        self._ajouter_action(aide, "À propos", self._a_propos)
+
     def _ajouter_action(self, menu: QMenu, texte: str, methode: Callable[[], None], raccourci: str = "") -> None:
         action = QAction(texte, self)
         action.triggered.connect(methode)
@@ -102,6 +118,7 @@ class FenetrePrincipale(QMainWindow):
         self._bouton_retourner = QPushButton("Retourner")
         self._bouton_annuler = QPushButton("Annuler")
         self._bouton_refaire = QPushButton("Rétablir")
+        self._bouton_importer = QPushButton("Importer CSV")
 
         self._bouton_ajouter.clicked.connect(self._ajouter)
         self._bouton_modifier.clicked.connect(self._modifier)
@@ -110,6 +127,7 @@ class FenetrePrincipale(QMainWindow):
         self._bouton_retourner.clicked.connect(self._retourner)
         self._bouton_annuler.clicked.connect(self._annuler)
         self._bouton_refaire.clicked.connect(self._refaire)
+        self._bouton_importer.clicked.connect(self._importer_csv)
 
         barre = QToolBar("Actions")
         self.addToolBar(barre)
@@ -120,6 +138,7 @@ class FenetrePrincipale(QMainWindow):
         barre.addWidget(self._bouton_retourner)
         barre.addWidget(self._bouton_annuler)
         barre.addWidget(self._bouton_refaire)
+        barre.addWidget(self._bouton_importer)
 
     def _creer_zone_centrale(self) -> None:
         self._champ_recherche = QLineEdit()
@@ -156,9 +175,13 @@ class FenetrePrincipale(QMainWindow):
         self._tableau = TableauItems()
         self._tableau.itemSelectionChanged.connect(self._mettre_a_jour_boutons)
 
+        self._barre_progression = QProgressBar()
+        self._barre_progression.setVisible(False)
+
         layout = QVBoxLayout()
         layout.addLayout(filtres)
         layout.addWidget(self._tableau)
+        layout.addWidget(self._barre_progression)
         zone_centrale = QWidget()
         zone_centrale.setLayout(layout)
         self.setCentralWidget(zone_centrale)
@@ -219,6 +242,7 @@ class FenetrePrincipale(QMainWindow):
         self._bouton_retourner.setEnabled(statut is StatutItem.PRETE or statut is StatutItem.EN_RETARD)
         self._bouton_annuler.setEnabled(self._historique.peut_annuler)
         self._bouton_refaire.setEnabled(self._historique.peut_refaire)
+        self._bouton_importer.setEnabled(self._import_en_cours is None)
 
     def _item_selectionne(self) -> Item | None:
         identifiant = self._tableau.identifiant_selectionne()
@@ -338,10 +362,20 @@ class FenetrePrincipale(QMainWindow):
         self._formulaire = formulaire
         formulaire.show()
 
+    def _afficher_statistiques(self) -> None:
+        self._statistiques = FenetreStatistiques(self._collection)
+        self._statistiques.show()
+
+    def _a_propos(self) -> None:
+        QMessageBox.information(self,
+            "À propos",
+            "Bibliothèque\n"
+            "Gestion d'une collection de livres, films et jeux vidéo.\n")
+
     def _ouvrir(self) -> None:
         if not self._peut_continuer():
             return
-        chemin, _ = QFileDialog.getOpenFileName(self, "Ouvrir une collection", "", "Fichiers JSON")
+        chemin, _ = QFileDialog.getOpenFileName(self, "Ouvrir une collection", "", "Fichiers JSON (*.json)")
         if chemin == "":
             return
         gjson = Gjson(chemin)
@@ -364,7 +398,7 @@ class FenetrePrincipale(QMainWindow):
         self._sauvegarder_dans(self._gjson)
 
     def _enregistrer_sous(self) -> None:
-        chemin, _ = QFileDialog.getSaveFileName(self, "Enregistrer la collection", "", "Fichiers JSON")
+        chemin, _ = QFileDialog.getSaveFileName(self, "Enregistrer la collection", "", "Fichiers JSON (*.json)")
         if chemin != "":
             self._sauvegarder_dans(Gjson(chemin))
 
@@ -395,7 +429,41 @@ class FenetrePrincipale(QMainWindow):
             return False
 
     def closeEvent(self, event) -> None:
-        if self._peut_continuer():
+        if self._import_en_cours is not None:
+            QMessageBox.information(self, "Import en cours", "Attendez jusqu'a fin de l'importation.")
+            event.ignore()
+        elif self._peut_continuer():
             event.accept()
         else:
             event.ignore()
+
+    def _importer_csv(self) -> None:
+        if self._import_en_cours is not None:
+            return
+        chemin, _ = QFileDialog.getOpenFileName(self, "Importer un fichier CSV", "", "Fichiers CSV (*.csv)")
+        if chemin == "":
+            return
+        self._import_en_cours = ImportCsv(chemin)
+        self._import_en_cours.progression.connect(self._mettre_a_jour_progression)
+        self._import_en_cours.items_lus.connect(self._items_importes)
+        self._import_en_cours.erreur.connect(self._erreur_import)
+        self._import_en_cours.finished.connect(self._import_termine)
+        self._barre_progression.setValue(0)
+        self._barre_progression.setVisible(True)
+        self._mettre_a_jour_boutons()
+        self._import_en_cours.start()
+
+    def _mettre_a_jour_progression(self, pourcentage: int) -> None:
+        self._barre_progression.setValue(pourcentage)
+
+    def _items_importes(self, items: list[Item]) -> None:
+        if self._executer(ImporterItemsCommande(self._collection, items)):
+            QMessageBox.information(self, "Import terminé", f"{len(items)} items importés.")
+
+    def _erreur_import(self, message: str) -> None:
+        QMessageBox.critical(self, "Import annulé", f"{message}\n\nAucun item n'a été ajouté.")
+
+    def _import_termine(self) -> None:
+        self._barre_progression.setVisible(False)
+        self._import_en_cours = None
+        self._mettre_a_jour_boutons()

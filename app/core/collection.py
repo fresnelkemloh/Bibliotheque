@@ -48,7 +48,7 @@ class Collection:
         emprunteur = ""
         if item.pret is not None:
             emprunteur = item.pret.emprunteur
-        return f"{item.titre} {item.details()} {emprunteur}".lower()
+        return f"{item.titre} {item.createur()} {emprunteur}".lower()
 
     def _correspond(self, item: Item, recherche: str, type_item: str, statut: StatutItem | None) -> bool:
         if recherche not in self._texte_de_recherche(item):

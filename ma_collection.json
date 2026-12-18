@@ -1,0 +1,16 @@
+[
+    {
+        "type": "livre",
+        "statut": "DISPONIBLE",
+        "champs": {
+            "identifiant": "1",
+            "titre": "ssss",
+            "annee": 2000,
+            "genre": "sss",
+            "auteur": "ssss",
+            "nb_pages": 1,
+            "isbn": "sss"
+        },
+        "pret": null
+    }
+]

@@ -30,7 +30,7 @@ class Gjson:
                 "pret": None,
             }
             if item.pret is not None:
-                entree["pret"] = item.pret.vers_dict()
+                entree["pret"] = item.pret.from_dict()
             donnees.append(entree)
 
         try:
