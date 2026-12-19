@@ -26,6 +26,7 @@ from app.ui.textes import TEXTE_TYPE, TEXTE_STATUT, TYPE_PAR_TEXTE, STATUT_PAR_T
 AUCUN_FILTRE = "Aucun filtre"
 
 class FenetrePrincipale(QMainWindow):
+    """Fenêtre principale"""
     _collection: Collection
     _historique: HistoriqueCommandes
     _gjson: Gjson
@@ -69,6 +70,7 @@ class FenetrePrincipale(QMainWindow):
         self._rafraichir()
 
     def _creer_menus(self) -> None:
+        """Crée la barre de menus"""
         menubar = self.menuBar()
 
         fichier = menubar.addMenu("Fichier")
@@ -104,6 +106,7 @@ class FenetrePrincipale(QMainWindow):
         self._ajouter_action(aide, "À propos", self._a_propos)
 
     def _ajouter_action(self, menu: QMenu, texte: str, methode: Callable[[], None], raccourci: str = "") -> None:
+        """Ajoute une action à un menu"""
         action = QAction(texte, self)
         action.triggered.connect(methode)
         if raccourci != "":
@@ -111,6 +114,7 @@ class FenetrePrincipale(QMainWindow):
         menu.addAction(action)
 
     def _creer_barre_outils(self) -> None:
+        """Crée la barre d'outils et ses boutons, et relie chaque bouton à son action"""
         self._bouton_ajouter = QPushButton("Ajouter")
         self._bouton_modifier = QPushButton("Modifier")
         self._bouton_supprimer = QPushButton("Supprimer")
@@ -141,6 +145,7 @@ class FenetrePrincipale(QMainWindow):
         barre.addWidget(self._bouton_importer)
 
     def _creer_zone_centrale(self) -> None:
+        """Crée la zone centrale"""
         self._champ_recherche = QLineEdit()
         self._champ_recherche.setPlaceholderText("titre, créateur, emprunteur...")
 
@@ -187,6 +192,7 @@ class FenetrePrincipale(QMainWindow):
         self.setCentralWidget(zone_centrale)
 
     def _rafraichir(self) -> None:
+        """Met à jour tout l'affichage"""
         self._collection.actualiser_retards(self._aujourdhui())
         items = self._collection.rechercher(self._champ_recherche.text(), self._filtre_type(), self._filtre_statut())
         self._tableau.afficher(items)
@@ -195,26 +201,31 @@ class FenetrePrincipale(QMainWindow):
         self._mettre_a_jour_boutons()
 
     def _aujourdhui(self) -> str:
+        """Retourne la date du jour au format AAAA-MM-JJ"""
         return QDate.currentDate().toString("yyyy-MM-dd")
 
     def _filtre_type(self) -> str:
+        """Retourne le type choisi dans le filtre"""
         texte = self._combo_type.currentText()
         if texte == AUCUN_FILTRE:
             return ""
         return TYPE_PAR_TEXTE[texte]
 
     def _filtre_statut(self) -> StatutItem | None:
+        """Retourne le statut choisi dans le filtre, ou None pour aucun filtre"""
         texte = self._combo_statut.currentText()
         if texte == AUCUN_FILTRE:
             return None
         return STATUT_PAR_TEXTE[texte]
 
     def _reinitialiser_filtres(self) -> None:
+        """Vide la recherche et remet les deux listes déroulantes sur aucun filtre"""
         self._champ_recherche.clear()
         self._combo_type.setCurrentText(AUCUN_FILTRE)
         self._combo_statut.setCurrentText(AUCUN_FILTRE)
 
     def _mettre_a_jour_barre_etat(self, nb_affiches: int) -> None:
+        """Affiche dans la barre d'état le résumé de la collection"""
         compteurs = self._collection.compter_par_statut()
         message = (
             f"{nb_affiches} items affichés / {len(self._collection.lister())}"
@@ -226,12 +237,14 @@ class FenetrePrincipale(QMainWindow):
         self.statusBar().showMessage(message)
 
     def _mettre_a_jour_titre(self) -> None:
+        """Affiche dans le titre de la fenêtre le chemin du fichier avec * s'il ya des modification"""
         titre = f"Bibliothèque {self._gjson.chemin}"
         if self._modifie:
             titre += "*"   #non sauvegade
         self.setWindowTitle(titre)
 
     def _mettre_a_jour_boutons(self) -> None:
+        """Active seulement les boutons des actions possibles pour l'item sélectionné"""
         item = self._item_selectionne()
         statut = None
         if item is not None:
@@ -245,18 +258,21 @@ class FenetrePrincipale(QMainWindow):
         self._bouton_importer.setEnabled(self._import_en_cours is None)
 
     def _item_selectionne(self) -> Item | None:
+        """Retourne l'item sélectionné dans le tableau, ou None si rien n'est sélectionné"""
         identifiant = self._tableau.identifiant_selectionne()
         if identifiant is None:
             return None
         return self._collection.obtenir(identifiant)
 
     def _item_selectionne_ou_message(self) -> Item | None:
+        """Retourne l'item sélectionné"""
         item = self._item_selectionne()
         if item is None:
             QMessageBox.information(self, "Aucune sélection", "Sélectionnez d'abord un item dans le tableau.")
         return item
 
     def _executer(self, commande: Commande) -> bool:
+        """Fait exécuter une commande par l'historique, puis met à jour l'affichage."""
         try:
             self._historique.executer(commande)
         except BibliothequeError as erreur:
@@ -267,6 +283,7 @@ class FenetrePrincipale(QMainWindow):
         return True
 
     def _annuler(self) -> None:
+        """Annule la dernière action"""
         try:
             self._historique.annuler()
         except BibliothequeError as erreur:
@@ -276,6 +293,7 @@ class FenetrePrincipale(QMainWindow):
         self._rafraichir()
 
     def _refaire(self) -> None:
+        """Rétablit la dernière action annulée"""
         try:
             self._historique.refaire()
         except BibliothequeError as erreur:
@@ -285,6 +303,7 @@ class FenetrePrincipale(QMainWindow):
         self._rafraichir()
 
     def _supprimer(self) -> None:
+        """Supprime l'item sélectionné, après confirmation de l'utilisateur."""
         item = self._item_selectionne_ou_message()
         if item is None:
             return
@@ -296,6 +315,7 @@ class FenetrePrincipale(QMainWindow):
             self._executer(SupprimerItemCommande(self._collection, item.identifiant))
 
     def _preter(self) -> None:
+        """Ouvre le formulaire de prêt pour l'item sélectionné"""
         item = self._item_selectionne_ou_message()
         if item is None:
             return
@@ -305,9 +325,11 @@ class FenetrePrincipale(QMainWindow):
         self._ouvrir_formulaire(formulaire)
 
     def _pret_cree(self, pret: Pret) -> None:
+        """Reçoit le prêt du formulaire et exécute la commande de prêt"""
         self._executer(PreterItemCommande(self._collection, self._identifiant_a_preter, pret))
 
     def _retourner(self) -> None:
+        """Enregistre le retour de l'item sélectionné, après confirmation de l'utilisateur"""
         item = self._item_selectionne_ou_message()
         if item is None:
             return
@@ -328,24 +350,29 @@ class FenetrePrincipale(QMainWindow):
             self._executer(RetournerItemCommande(self._collection, item.identifiant))
 
     def _retirer(self) -> None:
+        """Retire de la circulation l'item sélectionné"""
         item = self._item_selectionne_ou_message()
         if item is not None:
             self._executer(RetirerItemCommande(self._collection, item.identifiant))
 
     def _remettre_en_circulation(self) -> None:
+        """Remet en circulation l'item sélectionné"""
         item = self._item_selectionne_ou_message()
         if item is not None:
             self._executer(RemettreEnCirculationCommande(self._collection, item.identifiant))
 
     def _ajouter(self) -> None:
+        """Ouvre le formulaire vide pour ajouter un nouvel item"""
         formulaire = FormulaireItem()
         formulaire.item_cree.connect(self._item_ajoute)
         self._ouvrir_formulaire(formulaire)
 
     def _item_ajoute(self, item: Item) -> None:
+        """Reçoit le nouvel item du formulaire et exécute la commande d'ajout"""
         self._executer(AjouterItemCommande(self._collection, item))
 
     def _modifier(self) -> None:
+        """Ouvre le formulaire déjà rempli pour modifier l'item sélectionné"""
         item = self._item_selectionne_ou_message()
         if item is None:
             return
@@ -354,25 +381,30 @@ class FenetrePrincipale(QMainWindow):
         self._ouvrir_formulaire(formulaire)
 
     def _item_modifie(self, item: Item) -> None:
+        """Reçoit la nouvelle version de l'item et exécute la commande de modification"""
         self._executer(ModifierItemCommande(self._collection, item))
 
     def _ouvrir_formulaire(self, formulaire: QWidget) -> None:
+        """Affiche un formulaire en fermant d'abord celui qui était déjà ouvert"""
         if self._formulaire is not None:
             self._formulaire.close()
         self._formulaire = formulaire
         formulaire.show()
 
     def _afficher_statistiques(self) -> None:
+        """Ouvre la fenêtre des statistiques de la collection"""
         self._statistiques = FenetreStatistiques(self._collection)
         self._statistiques.show()
 
     def _a_propos(self) -> None:
+        """Affiche le texte d'a propos"""
         QMessageBox.information(self,
             "À propos",
             "Bibliothèque\n"
             "Gestion d'une collection de livres, films et jeux vidéo.\n")
 
     def _ouvrir(self) -> None:
+        """Ouvre une autre collection à partir d'un fichier JSON choisi par l'utilisateur"""
         if not self._peut_continuer():
             return
         chemin, _ = QFileDialog.getOpenFileName(self, "Ouvrir une collection", "", "Fichiers JSON (*.json)")
@@ -395,9 +427,11 @@ class FenetrePrincipale(QMainWindow):
         self._rafraichir()
 
     def _enregistrer(self) -> None:
+        """Enregistre la collection dans le fichier actuel"""
         self._sauvegarder_dans(self._gjson)
 
     def _enregistrer_sous(self) -> None:
+        """Enregistre la collection dans un nouveau fichier JSON choisi par l'utilisateur"""
         chemin, _ = QFileDialog.getSaveFileName(self, "Enregistrer la collection", "", "Fichiers JSON (*.json)")
         if chemin != "":
             self._sauvegarder_dans(Gjson(chemin))
@@ -413,6 +447,7 @@ class FenetrePrincipale(QMainWindow):
         self._rafraichir()
 
     def _peut_continuer(self) -> bool:
+        """Demande quoi faire des modifications non sauvegardées avant d'ouvrir un fichier ou de quitter"""
         if not self._modifie:
             return True
         reponse = QMessageBox.question(self,
@@ -429,6 +464,7 @@ class FenetrePrincipale(QMainWindow):
             return False
 
     def closeEvent(self, event) -> None:
+        """gestion quand on ferme une fenetre"""
         if self._import_en_cours is not None:
             QMessageBox.information(self, "Import en cours", "Attendez jusqu'a fin de l'importation.")
             event.ignore()
@@ -438,6 +474,7 @@ class FenetrePrincipale(QMainWindow):
             event.ignore()
 
     def _importer_csv(self) -> None:
+        """Lance l'import d'un fichier CSV choisi par l'utilisateur"""
         if self._import_en_cours is not None:
             return
         chemin, _ = QFileDialog.getOpenFileName(self, "Importer un fichier CSV", "", "Fichiers CSV (*.csv)")
@@ -454,16 +491,20 @@ class FenetrePrincipale(QMainWindow):
         self._import_en_cours.start()
 
     def _mettre_a_jour_progression(self, pourcentage: int) -> None:
+        """Avance la barre de progression de l'import"""
         self._barre_progression.setValue(pourcentage)
 
     def _items_importes(self, items: list[Item]) -> None:
+        """Ajoute à la collection les items lus"""
         if self._executer(ImporterItemsCommande(self._collection, items)):
             QMessageBox.information(self, "Import terminé", f"{len(items)} items importés.")
 
     def _erreur_import(self, message: str) -> None:
+        """Affiche l'erreur de l'import"""
         QMessageBox.critical(self, "Import annulé", f"{message}\n\nAucun item n'a été ajouté.")
 
     def _import_termine(self) -> None:
+        """Termine l'import"""
         self._barre_progression.setVisible(False)
         self._import_en_cours = None
         self._mettre_a_jour_boutons()
