@@ -37,13 +37,16 @@ class HistoriqueCommandes:
         self._a_refaire.append(commande)
 
     def vider(self) -> None:
+        """Efface tout l'historique"""
         self._a_annuler = []
         self._a_refaire = []
 
     @property
     def peut_annuler(self) -> bool:
+        """Retourne True s'il y a au moins une commande à annuler"""
         return len(self._a_annuler) > 0
 
     @property
     def peut_refaire(self) -> bool:
+        """Retourne True s'il y a au moins une commande à rétablir"""
         return len(self._a_refaire) > 0

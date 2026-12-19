@@ -18,9 +18,11 @@ class Gjson:
 
     @property
     def chemin(self) -> str:
+        """Retourne le chemin du fichier JSON"""
         return self._chemin
 
     def sauvegarder(self, items: list[Item]) -> None:
+        """Écrit tous les items dans le fichier JSON"""
         donnees: list[dict[str, Any]] = []
         for item in items:
             entree: dict[str, Any] = {
@@ -40,6 +42,7 @@ class Gjson:
             raise PersistanceError(f"Impossible d'écrire dans le fichier {self._chemin} .")
 
     def charger(self) -> list[Item]:
+        """Lit le fichier JSON et recrée les items"""
         try:
             with open(self._chemin, "r", encoding="utf-8") as fichier:
                 donnees = json.load(fichier)
@@ -59,6 +62,7 @@ class Gjson:
         return items
 
     def _entree_vers_item(self, entree: Any, numero: int) -> Item:
+        """Recrée un item à partir d'une entrée du fichier JSON"""
         if not isinstance(entree, dict):
             raise PersistanceError(f"Entrée n {numero} : format invalide.")
 

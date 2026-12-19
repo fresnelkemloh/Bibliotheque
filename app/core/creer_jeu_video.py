@@ -7,6 +7,7 @@ class CreerJeuVideo(CreerItems):
     """Crée des jeux vidéo"""
 
     def creer(self, champs: dict[str, str | int]) -> Item:
+        """Crée un jeu vidéo à partir de ses champs"""
         return JeuVideo(
             titre=self._texte(champs, "titre"),
             annee=self._entier(champs, "annee"),

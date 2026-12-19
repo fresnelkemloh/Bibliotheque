@@ -7,6 +7,7 @@ class CreerLivre(CreerItems):
     """Crée des livres"""
 
     def creer(self, champs: dict[str, str | int]) -> Item:
+        """Crée un livre à partir de ses champs"""
         return Livre(
             titre=self._texte(champs, "titre"),
             annee=self._entier(champs, "annee"),

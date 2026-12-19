@@ -4,13 +4,15 @@ from typing import Callable
 from app.core.createurs import CREATEURS
 from app.core.exceptions import PersistanceError, BibliothequeError
 from app.core.item import Item
-
+"""Lecture d'un fichier CSV d'items à importer dans la collection."""
 COLONNES_ENTIERES = ("annee", "nb_pages", "duree_minutes")
 
 
 class LecteurCsv:
+    """Lit un fichier CSV et crée les items."""
 
     def lire(self, chemin: str, progression: Callable[[int], None] | None = None) -> list[Item]:
+        """"Lit le fichier CSV et retourne les items créés."""
         try:
             with open(chemin, "r", encoding="utf-8", newline="") as fichier:
                 lignes = list(csv.DictReader(fichier))
@@ -29,6 +31,7 @@ class LecteurCsv:
         return items
 
     def _ligne_vers_item(self, ligne: dict[str, str], numero: int) -> Item:
+        """Crée un item à partir d'une ligne du CSV"""
         type_item = ligne.get("type", "").strip().lower()
         if type_item not in CREATEURS:
             raise PersistanceError(f"Ligne {numero} : type d'item inconnu {type_item}.")

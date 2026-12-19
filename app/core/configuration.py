@@ -6,6 +6,7 @@ from app.core.exceptions import PersistanceError
 
 @dataclass(frozen=True)
 class Configuration:
+    """Configuration de l'application"""
     fichier_donnees: str = "ma_collection.json"
     duree_pret_jours: int = 15
 
@@ -17,6 +18,7 @@ class Configuration:
 
 
 def charger_configuration(chemin: str) -> Configuration:
+    """Lit la configuration dans un fichier toml"""
     try:
         with open(chemin, "rb") as fichier:
             donnees = tomllib.load(fichier)

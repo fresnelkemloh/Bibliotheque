@@ -7,6 +7,7 @@ class CreerFilm(CreerItems):
     """Crée des films"""
 
     def creer(self, champs: dict[str, str | int]) -> Item:
+        """Crée un film à partir de ses champs"""
         return Film(
             titre=self._texte(champs, "titre"),
             annee=self._entier(champs, "annee"),
