@@ -8,6 +8,7 @@ from app.ui.textes import TEXTE_TYPE, TEXTE_STATUT
 
 
 class TableauItems(QTableWidget):
+    """Tableau des items"""
     ENTETES: list[str] = ["Type", "Titre", "Créateur", "Année", "Statut", "Emprunteur", "Retour prévu"]
 
     def __init__(self) -> None:
@@ -19,6 +20,7 @@ class TableauItems(QTableWidget):
         entete.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
     def afficher(self, items: list[Item]) -> None:
+        """Remplace le contenu du tableau par la liste d'items donnée"""
         self.setSortingEnabled(False)
         self.setRowCount(0)
         self.setRowCount(len(items))
@@ -32,6 +34,7 @@ class TableauItems(QTableWidget):
         self.setSortingEnabled(True)
 
     def identifiant_selectionne(self) -> str | None:
+        """Retourne l'identifiant de l'item sélectionné, ou None si rien n'est sélectionné"""
         # None au cas ou il ya pas les plves sélectionnée
         cases = self.selectedItems()
         if len(cases) == 0:
@@ -39,6 +42,7 @@ class TableauItems(QTableWidget):
         return cases[0].data(Qt.ItemDataRole.UserRole)
 
     def _valeurs(self, item: Item) -> list[str]:
+        """Retourne les textes à afficher pour un item, un par colonne"""
         emprunteur = ""
         retour_prevu = ""
         if item.pret is not None:

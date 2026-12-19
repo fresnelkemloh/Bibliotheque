@@ -9,6 +9,7 @@ from app.ui.textes import TEXTE_TYPE, TYPE_PAR_TEXTE
 
 
 class FormulaireItem(QWidget):
+    """Fenêtre de saisie d'un livre, d'un film ou d'un jeu vidéo"""
     item_cree = Signal(object)
 
     _item_a_modifier: Item | None
@@ -97,6 +98,7 @@ class FormulaireItem(QWidget):
             self._remplir(item)
 
     def _ajouter_page(self, type_item: str, lignes: list[tuple[str, QWidget]]) -> None:
+        """Ajoute à la pile la page des champs propres à un type d'item"""
         formulaire = QFormLayout()
         for texte, champ in lignes:
             formulaire.addRow(texte, champ)
@@ -106,10 +108,12 @@ class FormulaireItem(QWidget):
         self._pile.addWidget(page)
 
     def _changer_type(self, texte: str) -> None:
+        """Affiche la page de champs du type choisi dans la liste déroulante"""
         type_item = TYPE_PAR_TEXTE[texte]
         self._pile.setCurrentIndex(self._index_pages[type_item])
 
     def _remplir(self, item: Item) -> None:
+        """Remplit les champs du formulaire avec les valeurs d'un item"""
         for cle, valeur in item.from_dict().items():
             if cle in self._champs_texte:
                 self._champs_texte[cle].setText(str(valeur))
@@ -117,6 +121,7 @@ class FormulaireItem(QWidget):
                 self._champs_entier[cle].setValue(int(valeur))
 
     def _enregistrer(self) -> None:
+        """Crée l'item à partir des champs, l'envoie avec item_cree, puis ferme le formulaire."""
         champs: dict[str, str | int] = {}
         for cle, champ in self._champs_texte.items():
             champs[cle] = champ.text()

@@ -6,6 +6,7 @@ from app.ui.textes import TEXTE_TYPE, TEXTE_STATUT
 
 
 class FenetreStatistiques(QWidget):
+    """Fenêtre qui affiche les statistiques de la collection."""
     def __init__(self, collection: Collection) -> None:
         super().__init__()
         self.setWindowTitle("Statistiques de la collection")
@@ -50,6 +51,7 @@ class FenetreStatistiques(QWidget):
         self.resize(500, 550)
 
     def _titre(self, texte: str) -> QLabel:
+        """Crée une étiquette en gras"""
         etiquette = QLabel(texte)
         etiquette.setStyleSheet("font-weight: bold")
         return etiquette

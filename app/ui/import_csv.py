@@ -16,6 +16,7 @@ class ImportCsv(QThread):
         self._chemin = chemin
 
     def run(self) -> None:
+        """Lit le fichier CSV"""
         try:
             items = LecteurCsv().lire(self._chemin, self._signaler_progression)
         except PersistanceError as erreur:
@@ -24,4 +25,5 @@ class ImportCsv(QThread):
         self.items_lus.emit(items)
 
     def _signaler_progression(self, pourcentage: int) -> None:
+        """Transmet la progression de la lecture avec le signal progression"""
         self.progression.emit(pourcentage)

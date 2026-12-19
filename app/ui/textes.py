@@ -1,5 +1,5 @@
 from app.core.statut_item import StatutItem
-
+"""Textes affichés à l'utilisateur pour les types et les statuts des items"""
 TEXTE_TYPE: dict[str, str] = {
     "livre": "Livre",
     "film": "Film",

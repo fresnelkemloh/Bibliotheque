@@ -7,6 +7,7 @@ from app.core.pret import Pret
 from app.ui.textes import TEXTE_TYPE, TEXTE_STATUT
 
 class FormulairePret(QWidget):
+    """Fenêtre de saisie d'un prêt"""
     pret_cree = Signal(object)
 
     _champ_emprunteur: QLineEdit
@@ -57,6 +58,7 @@ class FormulairePret(QWidget):
         self.setLayout(layout)
 
     def _preter(self) -> None:
+        """Crée le prêt, l'envoie avec pret_cree, puis ferme le formulaire"""
         try:
             pret = Pret(
                 self._champ_emprunteur.text(),

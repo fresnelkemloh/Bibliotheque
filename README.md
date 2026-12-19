@@ -17,8 +17,8 @@ en outre :
 - importer les items depuis un fichier csv avec barre de progression
 
 ## Instruction de lancement
-
-- installer uv , lancer l'application avec uv run python main.py dans l'invite de commande
+- ouvrir le projet avec votre ide de votre choix.
+- uv est deja presente dans le projet, lancer l'application avec uv run python main.py dans l'invite de commande de votre ide
 - l'application s'ouvre
 - On y vois le tableau affichant les items ,une barre de recherche et filtre ,une barre d'etat...
 
